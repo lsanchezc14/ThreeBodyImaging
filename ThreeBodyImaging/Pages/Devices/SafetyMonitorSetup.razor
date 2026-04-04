@@ -1,6 +1,6 @@
 ﻿@page "/setup/v1/SafetyMonitor/{InstanceID:int}/setup"
 
-<h3>SafetyMonitor Setup: @InstanceID</h3>
+<h2 class="space-heading">SafetyMonitor Setup: @InstanceID</h2>
 
 @if (ASCOM.Alpaca.DeviceManager.SafetyMonitors.ContainsKey(InstanceID))
 {

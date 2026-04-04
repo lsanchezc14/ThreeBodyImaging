@@ -2,9 +2,52 @@
     background-color: rgba(255, 255, 255, 0.1);
 }
 
+.navbar-brand {
+    color: #fff !important;
+    font-family: 'Orbitron', 'Helvetica Neue', Arial, sans-serif;
+    letter-spacing: 2px;
+    text-shadow: 0 0 8px #00f0ff, 0 0 2px #fff;
+}
+
 .top-row {
+    background: rgba(20, 30, 48, 0.7);
+    border-bottom: 1px solid #222;
+}
+
+nav.flex-column {
+    width: 100%;
+}
+
+.nav-item {
+    background: rgba(20, 30, 48, 0.7);
+    border-radius: 8px;
+    margin-bottom: 0.5rem;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.nav-item ::deep a {
+    color: #e0e6f0;
+    font-weight: 500;
+    transition: background 0.2s, color 0.2s;
+}
+
+.nav-item ::deep a.active, .nav-item ::deep a:hover {
+    background: linear-gradient(90deg, #3a0647 0%, #1b2735 100%);
+    color: #fff;
+    box-shadow: 0 0 8px #00f0ff;
+}
+
+.oi {
+    color: #00f0ff;
+    filter: drop-shadow(0 0 2px #fff);
+}
+
+
+.top-row {
+    background-color: rgba(20, 30, 48, 0.7);
     height: 3.5rem;
-    background-color: rgba(0,0,0,0.4);
 }
 
 .navbar-brand {
@@ -38,6 +81,8 @@
         display: flex;
         align-items: center;
         line-height: 3rem;
+        width: 100%;
+        box-sizing: border-box;
     }
 
 .nav-item ::deep a.active {
@@ -53,10 +98,12 @@
 @media (min-width: 641px) {
     .navbar-toggler {
         display: none;
+        width: 100%;
     }
 
     .collapse {
         /* Never collapse the sidebar for wide screens */
         display: block;
+        width: 100%;
     }
 }

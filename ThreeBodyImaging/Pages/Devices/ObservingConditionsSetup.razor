@@ -1,6 +1,6 @@
 ﻿@page "/setup/v1/ObservingConditions/{InstanceID:int}/setup"
 
-<h3>ObservingConditions Setup: @InstanceID</h3>
+<h2 class="space-heading">ObservingConditions Setup: @InstanceID</h2>
 
 @if (ASCOM.Alpaca.DeviceManager.ObservingConditions.ContainsKey(InstanceID))
 {

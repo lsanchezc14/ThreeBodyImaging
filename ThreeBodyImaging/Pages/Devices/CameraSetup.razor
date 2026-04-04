@@ -1,6 +1,6 @@
 ﻿@page "/setup/v1/Camera/{InstanceID:int}/setup"
 
-<h3>Camera Setup: @InstanceID</h3>
+<h2 class="space-heading">Camera Setup: @InstanceID</h2>
 
 @if (ASCOM.Alpaca.DeviceManager.Cameras.ContainsKey(InstanceID))
 {

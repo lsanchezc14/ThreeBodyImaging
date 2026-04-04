@@ -1,6 +1,6 @@
 ﻿@page "/setup/v1/Focuser/{InstanceID:int}/setup"
 
-<h3>Focuser Setup: @InstanceID</h3>
+<h2 class="space-heading">Focuser Setup: @InstanceID</h2>
 
 @if (ASCOM.Alpaca.DeviceManager.Focusers.ContainsKey(InstanceID))
 {
