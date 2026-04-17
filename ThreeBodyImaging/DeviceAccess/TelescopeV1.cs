@@ -14,6 +14,7 @@ namespace ThreeBodyImaging.DeviceAccess
         public List<AscomDevice>? AscomDeviceList;
         public bool TelescopeConnected = false;
         public string DeviceDescription = string.Empty;
+        private const string GalleryPath = "wwwroot/gallery";
 
         #region ITelescopeV4 Implementation
         public bool AtHome => AlpacaTelescope != null ? AlpacaTelescope.AtHome : throw new InvalidOperationException("AlpacaTelescope is not initialized.");
@@ -355,22 +356,6 @@ namespace ThreeBodyImaging.DeviceAccess
                 object? imageObj = AlpacaCamera.ImageArray;
                 int[,] image = imageObj as int[,];                   
 
-                // if (image != null)
-                // {
-                //     using (var writer = new System.IO.StreamWriter("output.csv"))
-                //     {
-                //         for (int y = 0; y < height; y++)
-                //         {
-                //             string[] row = new string[width];
-                //             for (int x = 0; x < width; x++)
-                //             {
-                //                 row[x] = image[y, x].ToString();
-                //             }
-                //             writer.WriteLine(string.Join(",", row));
-                //         }
-                //     }
-                // }
-
                 int min = int.MaxValue;
                 int max = int.MinValue;
 
@@ -413,7 +398,7 @@ namespace ThreeBodyImaging.DeviceAccess
                     {
                         using Mat rgbImage = new Mat();
                         Cv2.CvtColor(rawImage, rgbImage, conversion);
-                        Cv2.ImWrite(fileName, rgbImage);
+                        Cv2.ImWrite(Path.Combine(GalleryPath, fileName), rgbImage);
                     }
                 }
 

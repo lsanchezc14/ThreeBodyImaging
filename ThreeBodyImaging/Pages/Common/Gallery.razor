@@ -1,0 +1,68 @@
+@page "/gallery"
+@using System.Web.Helpers
+@using ThreeBodyImaging.Helpers
+
+<h3>Image Gallery</h3>
+
+<div class="gallery-container" style="display: flex; flex-wrap: wrap; gap: 16px;">
+	@foreach (var image in Images)
+	{
+		<div class="gallery-item" style="border: 1px solid #ccc; padding: 8px; border-radius: 8px; width: 200px; text-align: center;">
+			   <a href="/gallery/@image.Name" target="_blank">
+				   <img src="@image.Url" alt="@image.Name" style="max-width: 100%; max-height: 150px; object-fit: cover; border-radius: 4px;" />
+			   </a>
+			<div>@image.Name</div>
+		</div>
+	}
+</div>
+
+@inject IWebHostEnvironment Env
+
+@code {
+	private List<GalleryImage> Images = new();
+
+	protected override void OnInitialized()
+	{
+		var photosPath = Path.Combine(Env.WebRootPath, "gallery");
+		if (Directory.Exists(photosPath))
+		{
+			var files = Directory.GetFiles(photosPath)
+				.Where(f => f.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase)
+						 || f.EndsWith(".jpeg", StringComparison.OrdinalIgnoreCase)
+						 || f.EndsWith(".png", StringComparison.OrdinalIgnoreCase)
+						 || f.EndsWith(".gif", StringComparison.OrdinalIgnoreCase))
+				.ToList();
+
+            var thumbnailsPath = Path.Combine(Env.WebRootPath, "thumbnails");
+            if (!Directory.Exists(thumbnailsPath))
+            {
+                Directory.CreateDirectory(thumbnailsPath);
+            }
+
+			foreach (var file in files)
+			{
+				var fileName = Path.GetFileName(file);
+				var thumbnailPath = Path.Combine(thumbnailsPath, fileName);
+				ImageProcessingHelper.StoreResizeThumbnail(file, thumbnailPath, 160, 90);
+				Images.Add(new GalleryImage
+				{
+					Name = fileName,
+					Url = $"/thumbnails/{fileName}"
+				});
+			}
+		}
+	}
+
+    private void RefreshGallery()
+    {
+        Images.Clear();
+        OnInitialized();
+    }
+
+	private class GalleryImage
+	{
+		public string Name { get; set; } = string.Empty;
+		public string Url { get; set; } = string.Empty;
+        public WebImage WebImage => new WebImage(Url);
+	}
+}
