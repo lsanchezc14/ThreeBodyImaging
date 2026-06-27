@@ -1,9 +1,12 @@
 ﻿@page "/setup/v1/Telescope/{InstanceID:int}/setup"
+@implements IDisposable
 @using ASCOM.Alpaca.Clients
 @using ASCOM.Alpaca.Discovery
 @using ASCOM.Common
 @using ThreeBodyImaging.DeviceAccess
 @using ASCOM.Common.DeviceInterfaces
+@using System.Globalization
+@inject IJSRuntime JS
 
 <h2 class="space-heading">Telescope Setup</h2>
 
@@ -74,6 +77,18 @@ else if (telescope.AscomDeviceList != null && telescope.AscomDeviceList.Count > 
 @if (telescope.AlpacaCamera != null && telescope.AlpacaCamera.Connected)
 {
     <h4 style="color: green; font-weight: bold;">Camera Connected</h4>
+
+    <div style="margin-bottom: 1em;">
+        <button @onclick="ToggleLivePreview">@(showLivePreview ? "Stop Live Preview" : "Start Live Preview")</button>
+    </div>
+
+    @if (showLivePreview)
+    {
+        <div style="margin-bottom: 1.5em;">
+            <h4>Live Preview</h4>
+            <img @ref="livePreviewImage" data-preview-root="@LivePreviewBaseUrl" alt="Live camera preview" style="display: block; width: min(100%, 720px); min-height: 240px; border: 1px solid #888; border-radius: 8px; object-fit: contain; background: #111;" />
+        </div>
+    }
 
     <h4>Camera Properties:</h4>
     <table class="table">
@@ -263,6 +278,8 @@ else if (telescope.AscomDeviceList != null && telescope.AscomDeviceList.Count > 
 
     private double exposureTime = 0.0001;
     private bool isColorImage = true;
+    private bool showLivePreview;
+    private ElementReference livePreviewImage;
 
     // SlewToCoordinatesAsync fields
     private double slewRA = 0.0;
@@ -273,21 +290,40 @@ else if (telescope.AscomDeviceList != null && telescope.AscomDeviceList.Count > 
         telescope.SlewToCoordinatesAsync(slewRA, slewDec);
     }
 
+    protected override void OnInitialized()
+    {
+        RegisterCurrentTelescope();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!showLivePreview)
+        {
+            return;
+        }
+
+        await JS.InvokeVoidAsync("cameraPreview.start", livePreviewImage);
+    }
+
     private async Task DiscoverDevicesAsync()
     {
         await Task.Run(() => telescope.DiscoverDevicesAsync());
+        RegisterCurrentTelescope();
         StateHasChanged();
     }
 
     private async Task ConnectTelescopeAsync(AscomDevice device)
     {
         await Task.Run(() => telescope.ConnectAsync(device));
+        RegisterCurrentTelescope();
         StateHasChanged();
     }
 
     private async Task DisconnectTelescopeAsync()
     {
         await Task.Run(() => telescope.Disconnect());
+        TelescopeSession.ClearCurrent(telescope);
+        StopLivePreview();
         StateHasChanged();
     }
 
@@ -316,10 +352,40 @@ else if (telescope.AscomDeviceList != null && telescope.AscomDeviceList.Count > 
     private void ConnectCamera(AscomDevice device)
     {
         telescope.ConnectCamera(device);
+        RegisterCurrentTelescope();
     }
 
     private void GetImage(double exposureTime = 1.0, bool isColorImage = true)
     {
         telescope.GetCameraImageArrayAsync(exposureTime, isColorImage);
+    }
+
+    private void ToggleLivePreview()
+    {
+        RegisterCurrentTelescope();
+        if (showLivePreview)
+        {
+            StopLivePreview();
+        }
+        else
+        {
+            showLivePreview = true;
+        }
+    }
+
+    private void StopLivePreview()
+    {
+        showLivePreview = false;
+    }
+
+    private void RegisterCurrentTelescope()
+    {
+        TelescopeSession.SetCurrent(telescope);
+    }
+
+    private string LivePreviewBaseUrl => $"/camera/frame?exposure={exposureTime.ToString(CultureInfo.InvariantCulture)}&color={isColorImage.ToString().ToLowerInvariant()}";
+
+    public void Dispose()
+    {
     }
 }

@@ -9,6 +9,8 @@ namespace ThreeBodyImaging.DeviceAccess
 {
     public class TelescopeV1 : ITelescopeV4
     {
+        private readonly object _previewLock = new();
+
         public AlpacaTelescope? AlpacaTelescope { get; set; }
         public AlpacaCamera? AlpacaCamera { get; set; }
         public List<AscomDevice>? AscomDeviceList;
@@ -448,6 +450,111 @@ namespace ThreeBodyImaging.DeviceAccess
             }
 
             return null;
+        }
+
+        public byte[]? TryCapturePreviewJpeg(double exposureTime, bool isColorImage = true)
+        {
+            int[,]? image = CapturePreviewImageArray(exposureTime);
+
+            if (image == null)
+            {
+                return null;
+            }
+
+            using Mat previewImage = CreatePreviewImage(image, isColorImage);
+            return previewImage.ImEncode(".jpg");
+        }
+
+        private int[,]? CapturePreviewImageArray(double exposureTime)
+        {
+            lock (_previewLock)
+            {
+                if (AlpacaCamera == null || !AlpacaCamera.Connected)
+                {
+                    return null;
+                }
+
+                AlpacaCamera.Gain = 0;
+                AlpacaCamera.StartExposure(exposureTime, false);
+
+                while (!AlpacaCamera.ImageReady)
+                {
+                    Thread.Sleep(100);
+                }
+
+                return AlpacaCamera.ImageArray as int[,];
+            }
+        }
+
+        private Mat CreatePreviewImage(int[,] image, bool isColorImage)
+        {
+            Mat monochromeImage = CreatePreviewMonochromeImage(image);
+
+            if (!isColorImage || AlpacaCamera == null || AlpacaCamera.SensorType == SensorType.Monochrome)
+            {
+                return monochromeImage;
+            }
+
+            Mat colorImage = CreatePreviewColorImage(monochromeImage);
+            monochromeImage.Dispose();
+            return colorImage;
+        }
+
+        private static Mat CreatePreviewMonochromeImage(int[,] image)
+        {
+            int height = image.GetLength(0);
+            int width = image.GetLength(1);
+            int min = int.MaxValue;
+            int max = int.MinValue;
+
+            for (int y = 0; y < height; y++)
+            {
+                for (int x = 0; x < width; x++)
+                {
+                    int value = image[y, x];
+                    if (value < min) min = value;
+                    if (value > max) max = value;
+                }
+            }
+
+            double range = max > min ? max - min : 1.0;
+            Mat monochromeImage = new Mat(height, width, MatType.CV_8UC1);
+
+            for (int y = 0; y < height; y++)
+            {
+                for (int x = 0; x < width; x++)
+                {
+                    int normalizedValue = (int)Math.Round((image[y, x] - min) * 255.0 / range);
+                    normalizedValue = Math.Max(0, Math.Min(255, normalizedValue));
+                    monochromeImage.Set(y, x, (byte)normalizedValue);
+                }
+            }
+
+            return monochromeImage;
+        }
+
+        private Mat CreatePreviewColorImage(Mat monochromeImage)
+        {
+            Mat colorImage = new Mat();
+            Cv2.CvtColor(monochromeImage, colorImage, GetPreviewBayerConversion());
+            return colorImage;
+        }
+
+        private ColorConversionCodes GetPreviewBayerConversion()
+        {
+            if (AlpacaCamera == null)
+            {
+                return ColorConversionCodes.BayerRG2BGR;
+            }
+
+            return (AlpacaCamera.BayerOffsetX, AlpacaCamera.BayerOffsetY) switch
+            {
+                (0, 0) => ColorConversionCodes.BayerRG2BGR,
+                (1, 0) => ColorConversionCodes.BayerGR2BGR,
+                (0, 1) => ColorConversionCodes.BayerGB2BGR,
+                (1, 1) => ColorConversionCodes.BayerBG2BGR,
+                _ => ColorConversionCodes.BayerRG2BGR
+            };
         }
         #endregion
     }

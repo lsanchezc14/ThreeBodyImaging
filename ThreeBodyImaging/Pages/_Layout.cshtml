@@ -27,6 +27,57 @@
         <a class="dismiss">🗙</a>
     </div>
 
+    <script>
+        window.cameraPreview = {
+            start: function (img) {
+                if (!img) {
+                    return;
+                }
+
+                img._cameraPreviewSession = (img._cameraPreviewSession || 0) + 1;
+                const session = img._cameraPreviewSession;
+                let frameNumber = 0;
+
+                const loadNextFrame = function (delayMilliseconds) {
+                    setTimeout(function () {
+                        if (!img.isConnected || img._cameraPreviewSession !== session) {
+                            return;
+                        }
+
+                        const previewRoot = img.dataset.previewRoot;
+                        if (!previewRoot) {
+                            return;
+                        }
+
+                        const nextFrameUrl = previewRoot + '&v=' + (++frameNumber);
+                        const preloadedImage = new Image();
+
+                        preloadedImage.onload = function () {
+                            if (!img.isConnected || img._cameraPreviewSession !== session) {
+                                return;
+                            }
+
+                            img.src = nextFrameUrl;
+                            loadNextFrame(100);
+                        };
+
+                        preloadedImage.onerror = function () {
+                            if (!img.isConnected || img._cameraPreviewSession !== session) {
+                                return;
+                            }
+
+                            loadNextFrame(1000);
+                        };
+
+                        preloadedImage.src = nextFrameUrl;
+                    }, delayMilliseconds);
+                };
+
+                loadNextFrame(0);
+            }
+        };
+    </script>
+
     <script src="_framework/blazor.server.js"></script>
 </body>
 </html>
