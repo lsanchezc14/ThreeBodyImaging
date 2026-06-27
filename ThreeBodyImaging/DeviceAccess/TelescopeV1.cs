@@ -270,7 +270,28 @@ namespace ThreeBodyImaging.DeviceAccess
 
         public void SlewToCoordinatesAsync(double RightAscension, double Declination)
         {
-            throw new NotImplementedException();
+            if (this.AlpacaTelescope!= null && this.AlpacaTelescope.CanSlewAsync)
+            {
+                this.AlpacaTelescope.SlewToCoordinatesAsync(RightAscension, Declination);
+                try
+                {
+                    this.AlpacaTelescope.SlewToCoordinatesAsync(RightAscension, Declination);
+                    
+                    Console.WriteLine("Slew initiated. Monitoring progress...");
+
+                    while (this.AlpacaTelescope.Slewing)
+                    {
+                        System.Threading.Thread.Sleep(500); 
+                        Console.WriteLine($"Current Position: RA {this.AlpacaTelescope.RightAscension:F2}, Dec {this.AlpacaTelescope.Declination:F2}");
+                    }
+
+                    Console.WriteLine("Slew complete!");
+                }
+                catch (ASCOM.InvalidValueException ex)
+                {
+                    Console.WriteLine($"Error: Invalid coordinates. {ex.Message}");
+                }
+            }
         }
 
         public void SlewToTarget()
@@ -338,23 +359,28 @@ namespace ThreeBodyImaging.DeviceAccess
             }
         }
 
-        public object? GetCameraImageArrayAsync(bool isColorImage = true)
+        public object? GetCameraImageArrayAsync(double exposureTime, bool isColorImage = true)
         {
             if (AlpacaCamera != null)
             {
                 AlpacaCamera.Gain = 0;
-                int width = 1920;
-                int height = 1080;
                 
-                //AlpacaCamera.StartExposure(0.0001, false);
-                AlpacaCamera.StartExposure(0.0001, false);
+                AlpacaCamera.StartExposure(exposureTime, false);
                 while (!AlpacaCamera.ImageReady) 
                 { 
                     Thread.Sleep(100); 
                 }
 
                 object? imageObj = AlpacaCamera.ImageArray;
-                int[,] image = imageObj as int[,];                   
+                int[,]? image = imageObj as int[,];
+
+                if (image == null)
+                {
+                    return null;
+                }
+
+                int height = image.GetLength(0);
+                int width = image.GetLength(1);
 
                 int min = int.MaxValue;
                 int max = int.MinValue;
@@ -367,6 +393,8 @@ namespace ThreeBodyImaging.DeviceAccess
                         if (v > max) max = v;
                     }
                 double range = (max > min) ? (max - min) : 1.0;
+
+                var photoName = "photo" + System.DateTime.Now.ToString("dd-MM-yyyy_HH-mm-ss");
 
                 if (isColorImage)
                 {
@@ -385,13 +413,14 @@ namespace ThreeBodyImaging.DeviceAccess
                         }
                     }
 
+
                     (string FileName, ColorConversionCodes Conversion)[] bayerConversions =
                     {
-                        ("photo_rgb.png", ColorConversionCodes.BayerRG2BGR),
-                        ("photo_rggb.png", ColorConversionCodes.BayerRG2BGR),
-                        ("photo_bggr.png", ColorConversionCodes.BayerBG2BGR),
-                        ("photo_grbg.png", ColorConversionCodes.BayerGR2BGR),
-                        ("photo_gbrg.png", ColorConversionCodes.BayerGB2BGR)
+                        ($"{photoName}_rgb.png", ColorConversionCodes.BayerRG2BGR),
+                        ($"{photoName}_rggb.png", ColorConversionCodes.BayerRG2BGR),
+                        ($"{photoName}_bggr.png", ColorConversionCodes.BayerBG2BGR),
+                        ($"{photoName}_grbg.png", ColorConversionCodes.BayerGR2BGR),
+                        ($"{photoName}_gbrg.png", ColorConversionCodes.BayerGB2BGR)
                     };
 
                     foreach (var (fileName, conversion) in bayerConversions)
@@ -412,7 +441,7 @@ namespace ThreeBodyImaging.DeviceAccess
                             v = Math.Max(0, Math.Min(255, v));
                             bmp.SetPixel(x, y, Color.FromArgb(v, v, v));
                         }
-                    bmp.Save($"photo.png", System.Drawing.Imaging.ImageFormat.Png);
+                    bmp.Save($"{photoName}.png", System.Drawing.Imaging.ImageFormat.Png);
                 }
 
                 return image;

@@ -20,7 +20,29 @@
     <button @onclick="GoHome">Go Home</button>
     <button @onclick="DisconnectTelescopeAsync">Disconnect</button>
     <button @onclick="() => { var device = telescope.AscomDeviceList?.FirstOrDefault(); if (device != null) ConnectCamera(device); }">Connect Camera</button>
-    <button @onclick="GetImage">Get Image</button>
+    <div style="margin-top: 1em;">
+        <label>
+            Exposure Time (seconds):
+            <input type="number" step="0.0001" min="0.0001" style="width: 120px;" @bind="exposureTime" />
+        </label>
+        <label style="margin-left: 1em;">
+            <input type="checkbox" @bind="isColorImage" /> Color Image
+        </label>
+        <button @onclick="() => GetImage(exposureTime, isColorImage)" style="margin-left: 1em;">Get Image</button>
+    </div>
+
+    <div style="margin-top: 2em;">
+        <h4>Slew to Coordinates (Async)</h4>
+        <label>
+            Right Ascension (hours):
+            <input type="number" step="0.00001" min="0" max="24" style="width: 100px;" @bind="slewRA" />
+        </label>
+        <label style="margin-left: 1em;">
+            Declination (degrees):
+            <input type="number" step="0.00001" min="-90" max="90" style="width: 100px;" @bind="slewDec" />
+        </label>
+        <button @onclick="SlewToCoordinatesAsyncHandler" style="margin-left: 1em;">Slew To Coordinates (Async)</button>
+    </div>
 }
 else if (telescope.AscomDeviceList != null && telescope.AscomDeviceList.Count > 0)
 {
@@ -239,6 +261,18 @@ else if (telescope.AscomDeviceList != null && telescope.AscomDeviceList.Count > 
     public int InstanceID { get; set; }
     private TelescopeV1 telescope = new TelescopeV1();
 
+    private double exposureTime = 0.0001;
+    private bool isColorImage = true;
+
+    // SlewToCoordinatesAsync fields
+    private double slewRA = 0.0;
+    private double slewDec = 0.0;
+
+    private void SlewToCoordinatesAsyncHandler()
+    {
+        telescope.SlewToCoordinatesAsync(slewRA, slewDec);
+    }
+
     private async Task DiscoverDevicesAsync()
     {
         await Task.Run(() => telescope.DiscoverDevicesAsync());
@@ -284,8 +318,8 @@ else if (telescope.AscomDeviceList != null && telescope.AscomDeviceList.Count > 
         telescope.ConnectCamera(device);
     }
 
-    private void GetImage()
+    private void GetImage(double exposureTime = 1.0, bool isColorImage = true)
     {
-        telescope.GetCameraImageArrayAsync();
+        telescope.GetCameraImageArrayAsync(exposureTime, isColorImage);
     }
 }
