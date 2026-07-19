@@ -4,6 +4,10 @@ VisualStudioVersion = 17.5.2.0
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ThreeBodyImaging", "ThreeBodyImaging.csproj", "{B9556C95-747C-DE61-01B4-2190B0F5501B}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ThreeBodyImaging.AppHost", "ThreeBodyImaging.AppHost\ThreeBodyImaging.AppHost.csproj", "{A3548912-3E2A-4FE8-A5A2-D7AC6791C819}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ThreeBodyImaging.ServiceDefaults", "ThreeBodyImaging.ServiceDefaults\ThreeBodyImaging.ServiceDefaults.csproj", "{B088FBC8-0153-4E42-B3BB-EF4647E03749}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -14,6 +18,14 @@ Global
 		{B9556C95-747C-DE61-01B4-2190B0F5501B}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{B9556C95-747C-DE61-01B4-2190B0F5501B}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{B9556C95-747C-DE61-01B4-2190B0F5501B}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A3548912-3E2A-4FE8-A5A2-D7AC6791C819}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A3548912-3E2A-4FE8-A5A2-D7AC6791C819}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A3548912-3E2A-4FE8-A5A2-D7AC6791C819}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A3548912-3E2A-4FE8-A5A2-D7AC6791C819}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B088FBC8-0153-4E42-B3BB-EF4647E03749}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B088FBC8-0153-4E42-B3BB-EF4647E03749}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B088FBC8-0153-4E42-B3BB-EF4647E03749}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B088FBC8-0153-4E42-B3BB-EF4647E03749}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

@@ -132,6 +132,7 @@ namespace ThreeBodyImaging
             }
 
             var builder = WebApplication.CreateBuilder(args ?? []);
+            builder.AddServiceDefaults();
 
             #endregion Startup and Logging
 
@@ -186,6 +187,7 @@ namespace ThreeBodyImaging
 
             app.UseStaticFiles();
             app.UseRouting();
+            app.MapDefaultEndpoints();
             app.MapBlazorHub();
             app.MapControllers();
             app.MapFallbackToPage("/_Host");
