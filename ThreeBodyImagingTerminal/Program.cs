@@ -66,11 +66,33 @@ public sealed class MainWindow : Runnable
         List<View> telescopeButtons = [];
         List<View> cameraButtons = [];
 
+        Label banner = new ()
+        {
+            Text = """                                                                                                              
+			                                         _.oo.
+			                 _.u[[/;:,.         .odMMMMMM'
+			              .o888UU[[[/;:-.  .o@P^    MMM^
+			             oN88888UU[[[/;::-.        dP^
+			            dNMMNN888UU[[[/;:--.   .o@P^
+			╺┳╸╻ ╻┏━┓┏━╸┏━╸┏┓ ┏━┓╺┳┓╻ ╻╻┏┳┓┏━┓┏━╸╻┏┓╻┏━╸                                       
+			 ┃ ┣━┫┣┳┛┣╸ ┣╸ ┣┻┓┃ ┃ ┃┃┗┳┛┃┃┃┃┣━┫┃╺┓┃┃┗┫┃╺┓
+			 ╹ ╹ ╹╹┗╸┗━╸┗━╸┗━┛┗━┛╺┻┛ ╹ ╹╹ ╹╹ ╹┗━┛╹╹ ╹┗━┛             				
+			       .@^  YUU[[[/o@^;::---..           "The terminal"
+			     oMP     ^/o@P^;:::---..
+			  .dMMM    .o@^ ^;::---...
+			 dMMMMMMM@^`       `^^^^
+			YMMMUP^
+			 ^^
+""",
+            X = Pos.Center(),
+            Y = 0
+        };
+
         Label connectionStatus = new ()
         {
             Text = "Discover Alpaca devices to connect.",
             X = 1,
-            Y = 1
+            Y = Pos.Bottom(banner) + 1
         };
 
         TableView deviceTable = new ()
@@ -202,7 +224,7 @@ public sealed class MainWindow : Runnable
             RenderTelescopeButtons ();
         };
 
-        content.Add (connectionStatus, deviceTable, discoverDevices, connectionActions);
+        content.Add (banner, connectionStatus, deviceTable, discoverDevices, connectionActions);
 
         // 👉 Add your views to `content`. See AGENTS.md for patterns + common pitfalls.
 
