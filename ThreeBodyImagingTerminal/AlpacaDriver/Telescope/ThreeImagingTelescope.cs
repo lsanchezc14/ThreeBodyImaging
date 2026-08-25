@@ -15,6 +15,7 @@ namespace ThreeBodyImagingTerminal.AlpacaDriver.Telescope
 
         public IReadOnlyList<AscomDevice> DiscoveredDevices => _devices;
         public bool IsTelescopeConnected => _telescope?.Connected == true;
+        public AlpacaCamera? AlpacaCamera => _camera;
 
         public void ConnectCameraAsync(AscomDevice device)
         {
