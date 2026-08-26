@@ -65,6 +65,7 @@ public sealed class MainWindow : Runnable
         List<AscomDevice> discoveredDevices = [];
         List<View> telescopeButtons = [];
         List<View> cameraButtons = [];
+        bool telemetryRefreshInProgress = false;
 
         Label banner = new()
         {
@@ -122,17 +123,30 @@ public sealed class MainWindow : Runnable
             X = 0,
             Y = Pos.Bottom(discoverDevices) + 1,
             Width = Dim.Percent(50),
-            Height = Dim.Fill()
+            Height = 4
         };
 
-
+        TableView telescopeTelemetryTable = new()
+        {
+            Title = "Live Telescope Telemetry",
+            X = Pos.Right(banner),
+            Y = 0,
+            Width = Dim.Percent(50),
+            Height = Dim.Fill(),
+            FullRowSelect = true,
+            MultiSelect = false,
+            Visible = false
+        };
+        telescopeTelemetryTable.Style.AlwaysShowHeaders = true;
+        telescopeTelemetryTable.Style.ShowHorizontalBottomLine = true;
+        telescopeTelemetryTable.Style.ExpandLastColumn = false;
 
         TableView cameraInfoTable = new()
         {
             Title = "Connected Camera",
-            X = 0,
+            X = Pos.Percent(50),
             Y = Pos.Bottom(discoverDevices) + 1,
-            Width = Dim.Fill(1),
+            Width = Dim.Fill(),
             Height = Dim.Fill(),
             FullRowSelect = true,
             MultiSelect = false,
@@ -142,6 +156,46 @@ public sealed class MainWindow : Runnable
         cameraInfoTable.Style.AlwaysShowHeaders = true;
         cameraInfoTable.Style.ShowHorizontalBottomLine = true;
         cameraInfoTable.Style.ExpandLastColumn = false;
+
+        void RenderTelescopeTelemetry(TelescopeTelemetry telemetry)
+        {
+            telescopeTelemetryTable.Table = new EnumerableTableSource<KeyValuePair<string, object>>(
+                [
+                    new("Altitude", $"{telemetry.Altitude:F3} degrees"),
+                    new("Azimuth", $"{telemetry.Azimuth:F3} degrees"),
+                    new("Last Updated", telemetry.CapturedAt.ToLocalTime().ToString("T"))
+                ],
+                new Dictionary<string, Func<KeyValuePair<string, object>, object>>
+                {
+                    { "Property", property => property.Key },
+                    { "Value", property => property.Value }
+                });
+            telescopeTelemetryTable.Visible = true;
+        }
+
+        void RefreshTelescopeTelemetry()
+        {
+            if(telemetryRefreshInProgress || !telescope.IsTelescopeConnected)
+            {
+                return;
+            }
+
+            telemetryRefreshInProgress = true;
+
+            _ = Task.Run(telescope.GetTelescopeTelemetry).ContinueWith(telemetryTask =>
+                App?.Invoke(() =>
+                {
+                    telemetryRefreshInProgress = false;
+
+                    if(telemetryTask.IsCompletedSuccessfully)
+                    {
+                        RenderTelescopeTelemetry(telemetryTask.Result);
+                        return;
+                    }
+
+                    connectionStatus.Text = $"Telescope telemetry error: {telemetryTask.Exception?.GetBaseException().Message}";
+                }));
+        }
 
         void RemoveButtons(List<View> buttons)
         {
@@ -274,6 +328,7 @@ public sealed class MainWindow : Runnable
                     }
 
                     connectionStatus.Text = $"Connected to telescope: {device.AscomDeviceName}";
+                    RefreshTelescopeTelemetry();
                     RenderCameraButtons();
                 };
 
@@ -290,6 +345,9 @@ public sealed class MainWindow : Runnable
             discoveredDevices = telescope.DiscoveredDevices.ToList();
             cameraInfoTable.Table = null;
             cameraInfoTable.Visible = false;
+            telescopeTelemetryTable.Table = null;
+            telescopeTelemetryTable.Visible = false;
+            
             deviceTable.Table = new EnumerableTableSource<AscomDevice>(
                 discoveredDevices,
                 new Dictionary<string, Func<AscomDevice, object>>
@@ -311,7 +369,14 @@ public sealed class MainWindow : Runnable
             RenderTelescopeButtons();
         };
 
-        content.Add(banner, connectionStatus, deviceTable, discoverDevices, connectionActions, cameraInfoTable);
+        Initialized += (_, _) =>
+            App?.AddTimeout(TimeSpan.FromSeconds(10), () =>
+            {
+                RefreshTelescopeTelemetry();
+                return true;
+            });
+
+        content.Add(banner, connectionStatus, deviceTable, discoverDevices, connectionActions, telescopeTelemetryTable, cameraInfoTable);
 
         // 👉 Add your views to `content`. See AGENTS.md for patterns + common pitfalls.
 

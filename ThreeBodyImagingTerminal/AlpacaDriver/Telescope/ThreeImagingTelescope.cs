@@ -17,6 +17,16 @@ namespace ThreeBodyImagingTerminal.AlpacaDriver.Telescope
         public bool IsTelescopeConnected => _telescope?.Connected == true;
         public AlpacaCamera? AlpacaCamera => _camera;
 
+        public TelescopeTelemetry GetTelescopeTelemetry()
+        {
+            if (_telescope?.Connected != true)
+            {
+                throw new InvalidOperationException("The telescope is not connected.");
+            }
+
+            return new TelescopeTelemetry(_telescope.Altitude, _telescope.Azimuth, DateTimeOffset.UtcNow);
+        }
+
         public void ConnectCameraAsync(AscomDevice device)
         {
             if (device == null)
@@ -44,5 +54,8 @@ namespace ThreeBodyImagingTerminal.AlpacaDriver.Telescope
             var devicesFound = await AlpacaDiscovery.GetAscomDevicesAsync (null);
             _devices = devicesFound.Where(d => !d.IpAddress.Equals("127.0.0.1")).ToList();
         }
+
     }
+
+    public sealed record TelescopeTelemetry(double Altitude, double Azimuth, DateTimeOffset CapturedAt);
 }

@@ -7,5 +7,6 @@ namespace ThreeBodyImagingTerminal.AlpacaDriver.Telescope
         public Task DiscoverDeviceAsync();
         public void ConnectDeviceAsync(AscomDevice device);
         public void ConnectCameraAsync(AscomDevice device);
+        public TelescopeTelemetry GetTelescopeTelemetry();
     }
 }
