@@ -126,6 +126,60 @@ public sealed class MainWindow : Runnable
             Height = 4
         };
 
+        View telescopeControls = new()
+        {
+            X = 0,
+            Y = Pos.Bottom(connectionActions),
+            Width = Dim.Percent(50),
+            Height = 6,
+            Visible = false
+        };
+
+        Button findHome = new()
+        {
+            Text = "Find _Home",
+            X = 0,
+            Y = 0
+        };
+
+        Label azimuthLabel = new()
+        {
+            Text = "_Azimuth (0-360):",
+            X = 0,
+            Y = Pos.Bottom(findHome) + 1
+        };
+
+        TextField azimuthField = new()
+        {
+            X = Pos.Right(azimuthLabel) + 1,
+            Y = Pos.Top(azimuthLabel),
+            Width = 10
+        };
+
+        Label altitudeLabel = new()
+        {
+            Text = "_Altitude (0-90):",
+            X = Pos.Right(azimuthField) + 2,
+            Y = Pos.Top(azimuthLabel)
+        };
+
+        TextField altitudeField = new()
+        {
+            X = Pos.Right(altitudeLabel) + 1,
+            Y = Pos.Top(altitudeLabel),
+            Width = 10
+        };
+
+        Button slewToAltAz = new()
+        {
+            Text = "_Slew to Alt/Az",
+            X = 0,
+            Y = Pos.Bottom(azimuthField) + 1,
+            Enabled = false
+        };
+
+        telescopeControls.Add(findHome, azimuthLabel, azimuthField, altitudeLabel, altitudeField, slewToAltAz);
+
         TableView telescopeTelemetryTable = new()
         {
             Title = "Live Telescope Telemetry",
@@ -156,6 +210,22 @@ public sealed class MainWindow : Runnable
         cameraInfoTable.Style.AlwaysShowHeaders = true;
         cameraInfoTable.Style.ShowHorizontalBottomLine = true;
         cameraInfoTable.Style.ExpandLastColumn = false;
+
+        bool TryGetSlewCoordinates(out double azimuth, out double altitude)
+        {
+            azimuth = 0;
+            altitude = 0;
+
+            return double.TryParse(azimuthField.Text, out azimuth)
+                   && azimuth is >= 0 and <= 360
+                   && double.TryParse(altitudeField.Text, out altitude)
+                   && altitude is >= 0 and <= 90;
+        }
+
+        void UpdateSlewButtonState()
+        {
+            slewToAltAz.Enabled = telescope.CanSlewToAltAz && TryGetSlewCoordinates(out _, out _);
+        }
 
         void RenderTelescopeTelemetry(TelescopeTelemetry telemetry)
         {
@@ -204,6 +274,33 @@ public sealed class MainWindow : Runnable
                 connectionActions.Remove(button);
                 button.Dispose();
             }
+
+            findHome.Accepted += async (_, _) =>
+            {
+                findHome.Enabled = false;
+                connectionStatus.Text = "Finding telescope home...";
+                await telescope.FindHomeAsync();
+                connectionStatus.Text = "Telescope is finding home.";
+            };
+
+            azimuthField.ValueChanged += (_, _) => UpdateSlewButtonState();
+            altitudeField.ValueChanged += (_, _) => UpdateSlewButtonState();
+
+            slewToAltAz.Accepted += async (_, _) =>
+            {
+                if(!TryGetSlewCoordinates(out double azimuth, out double altitude))
+                {
+                    connectionStatus.Text = "Enter azimuth from 0 to 360 and altitude from 0 to 90.";
+                    UpdateSlewButtonState();
+                    return;
+                }
+
+                slewToAltAz.Enabled = false;
+                connectionStatus.Text = $"Slewing to azimuth {azimuth:F3}, altitude {altitude:F3}...";
+                await telescope.SlewToAltAzTaskAsync(azimuth, altitude);
+                connectionStatus.Text = $"Slew started for azimuth {azimuth:F3}, altitude {altitude:F3}.";
+                UpdateSlewButtonState();
+            };
 
             buttons.Clear();
         }
@@ -328,6 +425,9 @@ public sealed class MainWindow : Runnable
                     }
 
                     connectionStatus.Text = $"Connected to telescope: {device.AscomDeviceName}";
+                    telescopeControls.Visible = true;
+                    findHome.Enabled = telescope.CanFindHome;
+                    UpdateSlewButtonState();
                     RefreshTelescopeTelemetry();
                     RenderCameraButtons();
                 };
@@ -347,6 +447,7 @@ public sealed class MainWindow : Runnable
             cameraInfoTable.Visible = false;
             telescopeTelemetryTable.Table = null;
             telescopeTelemetryTable.Visible = false;
+            telescopeControls.Visible = false;
             
             deviceTable.Table = new EnumerableTableSource<AscomDevice>(
                 discoveredDevices,
@@ -376,7 +477,7 @@ public sealed class MainWindow : Runnable
                 return true;
             });
 
-        content.Add(banner, connectionStatus, deviceTable, discoverDevices, connectionActions, telescopeTelemetryTable, cameraInfoTable);
+        content.Add(banner, connectionStatus, deviceTable, discoverDevices, connectionActions, telescopeControls, telescopeTelemetryTable, cameraInfoTable);
 
         // 👉 Add your views to `content`. See AGENTS.md for patterns + common pitfalls.
 

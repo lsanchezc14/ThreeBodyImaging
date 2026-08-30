@@ -15,6 +15,8 @@ namespace ThreeBodyImagingTerminal.AlpacaDriver.Telescope
 
         public IReadOnlyList<AscomDevice> DiscoveredDevices => _devices;
         public bool IsTelescopeConnected => _telescope?.Connected == true;
+        public bool CanFindHome => _telescope?.Connected == true && _telescope.CanFindHome;
+        public bool CanSlewToAltAz => _telescope?.Connected == true && _telescope.CanSlewAltAzAsync;
         public AlpacaCamera? AlpacaCamera => _camera;
 
         public TelescopeTelemetry GetTelescopeTelemetry()
@@ -25,6 +27,36 @@ namespace ThreeBodyImagingTerminal.AlpacaDriver.Telescope
             }
 
             return new TelescopeTelemetry(_telescope.Altitude, _telescope.Azimuth, DateTimeOffset.UtcNow);
+        }
+
+        public Task FindHomeAsync()
+        {
+            if (!CanFindHome)
+            {
+                throw new InvalidOperationException("The connected telescope does not support finding home.");
+            }
+
+            return Task.Run(() => _telescope!.FindHome());
+        }
+
+        public Task SlewToAltAzTaskAsync(double azimuth, double altitude)
+        {
+            if (!CanSlewToAltAz)
+            {
+                throw new InvalidOperationException("The connected telescope does not support altitude/azimuth slewing.");
+            }
+
+            if (azimuth is < 0 or > 360)
+            {
+                throw new ArgumentOutOfRangeException(nameof(azimuth), "Azimuth must be between 0 and 360 degrees.");
+            }
+
+            if (altitude is < 0 or > 90)
+            {
+                throw new ArgumentOutOfRangeException(nameof(altitude), "Altitude must be between 0 and 90 degrees.");
+            }
+
+            return Task.Run(() => _telescope!.SlewToAltAzAsync(azimuth, altitude));
         }
 
         public void ConnectCameraAsync(AscomDevice device)
